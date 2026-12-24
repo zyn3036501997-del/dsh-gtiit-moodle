@@ -1,4 +1,4 @@
-# GTIIT Moodle
+# GTIIT Moodle plugin
 
 在 **DeepSeek Harness（DSH）** 或 **Codex** 里查看广东以色列理工学院的课程、作业截止时间和出勤记录。
 
