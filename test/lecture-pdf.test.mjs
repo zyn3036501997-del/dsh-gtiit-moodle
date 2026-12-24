@@ -39,7 +39,7 @@ function client(post, withTurnSlot = true) {
     useState: (initial) => [initial, () => {}],
   }
   const window = { __ModuleLoader__: { load: ({ factory }) => factory(() => React).apply({
-    inject() {},
+    inject() {}, effect() {},
     slots: { inject(name, fn) { if (withTurnSlot || name !== 'conversation.chat.turnTail') fn() },
       register(spec, component) { slots.set(spec.name, component) } },
   }) } }

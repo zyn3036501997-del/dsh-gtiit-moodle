@@ -1,10 +1,10 @@
-# GTIIT Moodle · DeepSeek Harness 插件 · v1.2.0
+# GTIIT Moodle · DeepSeek Harness 插件 · v1.3.0
 
 > **把学生门户、Moodle、Outlook 和 AI 学习助教，放进一个真正懂你的学习工作台。**
 
 GTIIT Moodle 是为广东以色列理工学院（GTIIT）同学打造的 DeepSeek Harness 桌面插件：在 DSH 左侧栏固定一个 **GTIIT** 入口，把「查学情 → 收资料 → 追 DDL → 看反馈 → 补错题 → 用 AI 学习」放进同一个界面。插件以 [Langlijun666/dsh-xmum-moodle](https://github.com/Langlijun666/dsh-xmum-moodle) 为开源参照，针对 GTIIT 官方学生门户和 `https://moodle.gtiit.edu.cn/moodle` 做了适配，并增加了本地 Outlook 简报和 Vibe Study / DSH 学习交接。
 
-当前为 **v1.2.0 正式版**。本版新增 **macOS 兼容**：Windows 上继续提供完整功能；macOS 上支持 GTIIT 门户、Moodle 课程与文件、订阅下载、DDL、学情分析、错题复习和 Vibe Study / DSH 学习交接。**Outlook 邮件摘要仍仅支持 Windows，macOS 会自动隐藏邮件入口并说明原因。** 想快速了解产品亮点、设计理念与使用场景，请先读 **[插件介绍（INTRODUCTION.md）](./INTRODUCTION.md)**。
+当前为 **v1.3.0**。本版新增 WeBWorK 截止时间核对和讲义 PDF 导出，保留 **macOS 兼容**：Windows 上继续提供完整功能；macOS 上支持 GTIIT 门户、Moodle 课程与文件、订阅下载、DDL、学情分析、错题复习和 Vibe Study / DSH 学习交接。**Outlook 邮件摘要仍仅支持 Windows，macOS 会自动隐藏邮件入口并说明原因。** 想快速了解产品亮点、设计理念与使用场景，请先读 **[插件介绍（INTRODUCTION.md）](./INTRODUCTION.md)**。
 
 > 完整发布包还包含 **Vibe Study 2.0.1** 及离线安装依赖。两者分开安装、分开声明；GTIIT 只在使用学习交接功能时调用当前学习环境中的 Vibe Study 或 DSH 讲义服务。
 
@@ -106,22 +106,21 @@ GTIIT Moodle 是为广东以色列理工学院（GTIIT）同学打造的 DeepSee
 - **下载目录**：选择目录、恢复默认或手动填写绝对路径，实时打开文件夹。
 - **忽略的 DDL**：查看并逐条或全部恢复已忽略且未完成的提醒。
 
-## 安装与升级到 v1.2.0
+## 安装与升级到 v1.3.0
 
-推荐使用完整发布包 `dsh-gtiit-moodle-1.2.0.zip`。解压整个 ZIP 后：
+推荐使用完整发布包 `dsh-gtiit-moodle-1.3.0.zip`。解压整个 ZIP 后：
 
 ### Windows
 
 在解压目录打开 PowerShell：
 
 ```powershell
-Set-ExecutionPolicy -Scope Process Bypass
 .\install.ps1 -DryRun   # 只预览安装命令，不改动任何东西
 .\install.ps1 -Force    # 安装 / 升级本包内两个组件
 ```
 
 - 默认管理 `desktop` profile；其他 profile 用 `-Profile 名称`，DSH 不在默认位置时用 `-DshPath "C:\...\dsh.cmd"`。
-- 安装器先校验随包两个离线 tgz 的 SHA-256，再调用 DSH 官方 CLI 安装 **Vibe Study 2.0.1** 和 **GTIIT Moodle 1.2.0**；不另起服务器。
+- 安装器先校验随包两个离线 tgz 的 SHA-256，再调用 DSH 官方 CLI 安装 **Vibe Study 2.0.1** 和 **GTIIT Moodle 1.3.0**；不另起服务器。
 - **更新宿主端代码后必须完全退出并重新打开 DSH**；仅 Ctrl+R 只会重载客户端。
 - 不要只复制 `client.js` / `index.js` 到 `node_modules`；请使用完整包安装器或 DSH 官方插件安装命令。
 - 首次使用某会话的 Vibe Study 功能前，输入 `/learn` 进入氛围学习并确认在线。
@@ -187,11 +186,12 @@ npm test
 - `lib/portal-session.js`、`lib/portal.js`：门户登录态读取、只读 API、规范化白名单、缓存与离线快照。
 - `lib/outlook-local.js`、`lib/mail-digest.js`、`lib/mail-ai.js`、`scripts/read-outlook.ps1`、`scripts/read-outlook-com.ps1`、`scripts/check-powershell-encoding.mjs`：本机 Outlook 只读采集、正文摘录、本地 / DSH 模型摘要与 PowerShell 编码守卫。
 - `lib/preferences.js`、`lib/core.js`、`lib/http.js`、`lib/terms.js`：旧偏好迁移、基础工具与门禁。
-- `INTRODUCTION.md`：v1.2.0 产品介绍与平台范围；`install.mjs` 为 macOS / Windows 通用 Node 安装器，`install.ps1` 为 Windows PowerShell 安装器；`test/` 为离线回归测试（含 macOS 平台能力模拟）；`design/` 为界面原型参考。
+- `INTRODUCTION.md`：v1.3.0 产品介绍与平台范围；`install.mjs` 为 macOS / Windows 通用 Node 安装器，`install.ps1` 为 Windows PowerShell 安装器；`test/` 为离线回归测试（含 macOS 平台能力模拟）；`design/` 为界面原型参考。
 
 ## 版本说明
 
-- **v1.2.0（当前）**：新增 macOS 兼容，包括跨平台 Node 安装器、macOS 浏览器发现与 PDF 打印诊断；通过运行时能力检测在 macOS 自动隐藏 Windows 专属的 Outlook 邮件入口和定时任务。Windows 保持完整功能。macOS 核心功能为代码级兼容与模拟测试，尚未在真实 Mac 实测；邮件暂不支持 macOS。
+- **v1.3.0（当前）**：从课程入口核对 WeBWorK 日程，支持将已完成的讲义回复导出为本地 PDF。
+- **v1.2.0**：新增 macOS 兼容，包括跨平台 Node 安装器、macOS 浏览器发现与 PDF 打印诊断；通过运行时能力检测在 macOS 自动隐藏 Windows 专属的 Outlook 邮件入口和定时任务。Windows 保持完整功能。macOS 核心功能为代码级兼容与模拟测试，尚未在真实 Mac 实测；邮件暂不支持 macOS。
 - v1.1.0：把原「本节全选」升级为持续生效的「自动订阅本节新增资料组」；以后同一课程同一 Moodle 章节新增作业、Review PDF 或其他资料组会自动订阅并下载，保留单个资料的明确取消，旧版整节全选自动迁移。
 - v1.0.0：第一个正式版，功能基线与 v0.9.5 一致；重写产品介绍，统一发布版本号，强调一站式学习工作台的产品定位。
 - v0.9.x 已完成：门户离线快照、按日至周截断的出勤、历史范围邮件摘要与 DSH 模型分析、Review PDF、新对话学习交接、订阅整节选择等；v0.9.5 修复 Outlook 脚本 UTF-8 BOM。更早版本记录可从磁盘历史发布包查看。

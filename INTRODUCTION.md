@@ -2,7 +2,7 @@
 
 ## 把分散的学习信息，收进一个真正懂你的学习工作台
 
-**GTIIT Moodle · v1.2.0 正式版 · Windows 完整功能 + macOS 兼容**
+**GTIIT Moodle · v1.3.0 · Windows 完整功能 + macOS 兼容**
 
 > 成绩与出勤、课程资料、作业截止、错题反馈、Outlook 邮件、AI 学习助教——它们不再散落在五六个网站和窗口里。安装 GTIIT Moodle，在 DeepSeek Harness 左侧打开 **GTIIT**，用一个界面看清学业，用一次点击进入学习。
 
@@ -109,6 +109,10 @@
 详细的安装、配置、隐私边界与排错见 [README.md](./README.md)。
 
 ---
+
+## v1.3.0 新功能
+
+日程从匹配的 Moodle 课程入口核对 WeBWorK 作业截止时间。通过 GTIIT 创建讲义后，可以将已完成的回复导出为本地 PDF。
 
 ## v1.2.0：把 GTIIT Moodle 带到 macOS
 

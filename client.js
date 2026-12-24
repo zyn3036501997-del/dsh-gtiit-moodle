@@ -5191,13 +5191,11 @@ window.__ModuleLoader__.load({
             if (openDshPortalBrowser === opener) openDshPortalBrowser = null;
           });
         });
- feat/lecture-pdf-export
         ctx.slots.inject('conversation.chat.turnTail', () => ctx.slots.register({
           name: 'conversation.chat.turnTail', id: 'gtiit-lecture-pdf', order: 90,
         }, LectureTurnExport));
 
         ctx.effect(() => () => resetWebwork(0));
- main
         ctx.slots.inject('sidebar.panellist', () => ctx.slots.register({
           name: 'sidebar.panellist',
           id: 'gtiit',
