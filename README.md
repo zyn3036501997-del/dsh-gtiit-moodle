@@ -1,4 +1,4 @@
-# GTIIT Moodle · DeepSeek Harness 与 Codex 学习工作台
+# GTIIT Moodle · 学习工作台
 
 把广东以色列理工学院（GTIIT）的 **Moodle、学生门户、WeBWorK 和本机 Outlook** 带进桌面 AI 客户端。从「今天要交什么」到「资料自动归档、下载、复习」，用一个面板完成；所有文件与摘要优先保存在你自己的电脑上。
 
