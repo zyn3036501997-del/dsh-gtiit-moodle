@@ -1,13 +1,44 @@
-# GTIIT Moodle · DeepSeek Harness 学习工作台
+# GTIIT Moodle · DeepSeek Harness 与 Codex 学习工作台
 
-把广东以色列理工学院（GTIIT）的 **Moodle、学生门户、WeBWorK 和本机 Outlook** 带进 DeepSeek Harness（DSH）。从「今天要交什么」到「资料自动归档、下载、复习」，用一个面板完成；所有文件与摘要优先保存在你自己的电脑上。
+把广东以色列理工学院（GTIIT）的 **Moodle、学生门户、WeBWorK 和本机 Outlook** 带进桌面 AI 客户端。从「今天要交什么」到「资料自动归档、下载、复习」，用一个面板完成；所有文件与摘要优先保存在你自己的电脑上。
 
-**当前版本：v1.4.1 · Windows / macOS（DSH 版）**
+本仓库同时维护两个独立版本：**DeepSeek Harness（DSH）版 v1.4.1** 与 **Codex 版 v1.3.1**。两版的插件运行时、安装方式和版本号独立维护；下面的详细介绍与更新日志以 DSH 版为主，Codex 版入口与特点见下一节。
 
-- [下载 v1.4.1 ZIP](https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/download/v1.4.1/dsh-gtiit-moodle-1.4.1.zip) · [SHA-256](https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/download/v1.4.1/dsh-gtiit-moodle-1.4.1.zip.sha256.txt) · [Release 说明](https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases/tag/v1.4.1)
-- [全部版本](https://github.com/zyn3036501997-del/dsh-gtiit-moodle/releases) · [完整功能介绍](./INTRODUCTION.md) · [Codex 版说明](./codex-embedded/README.md)
+- [下载 DSH v1.4.1 ZIP](https://github.com/zyn3036501997-del/gtiit-moodle-Plugin/releases/download/v1.4.1/dsh-gtiit-moodle-1.4.1.zip) · [SHA-256](https://github.com/zyn3036501997-del/gtiit-moodle-Plugin/releases/download/v1.4.1/dsh-gtiit-moodle-1.4.1.zip.sha256.txt) · [Release 说明](https://github.com/zyn3036501997-del/gtiit-moodle-Plugin/releases/tag/v1.4.1)
+- [下载 Codex v1.3.1 独立 ZIP](https://github.com/zyn3036501997-del/gtiit-moodle-Plugin/releases/download/v1.4.1/gtiit-codex-1.3.1.zip) · [SHA-256](https://github.com/zyn3036501997-del/gtiit-moodle-Plugin/releases/download/v1.4.1/gtiit-codex-1.3.1.zip.sha256.txt)（也可直接使用仓库的 `codex-embedded/` 目录）
+- [全部版本](https://github.com/zyn3036501997-del/gtiit-moodle-Plugin/releases) · [DSH 完整功能介绍](./INTRODUCTION.md) · [Codex 版完整说明](./codex-embedded/README.md)
 
 > 本项目是学生自制的第三方工具，与 GTIIT、Moodle、Microsoft 或 DeepSeek 无隶属关系。请仅在自己的账户和学校允许的访问范围内使用；成绩、出勤与截止时间最终以学校系统为准。
+
+## 两个版本，一并介绍
+
+| | **DeepSeek Harness 版** | **Codex 版** |
+| --- | --- | --- |
+| 当前版本 | **v1.4.1**（Windows / macOS） | **v1.3.1**（Windows / macOS Apple Silicon、ARM），独立于 DSH 版本号 |
+| 怎么使用 | 安装 DSH 版 ZIP，在会话左侧点击 **GTIIT** | 在 `codex-embedded/` 安装本地插件市场；在 Codex 新对话中输入「启动 GTIIT 插件」 |
+| 登录与数据 | DSH 面板内完成门户 / WeBWorK 登录；门户登录令牌只驻留内存，重启后读取已保存的离线快照 | 使用默认 Edge 或 Chrome 的专用窗口完成 Moodle / Student / WeBWorK 登录和 MFA；会话令牌及已核对的 Student 记录按账号加密保存在本机（Windows DPAPI、macOS 钥匙串保护的 AES-GCM） |
+| 日程 | 保留黄色紧急 DDL 提醒并全部展开；打开日程不自动登录 WeBWorK，右上角手动 **读取WeBWorK** | 启动或登录后自动核对 WeBWorK，也可在日程点「刷新 WeBWorK」；读取失败保留 Moodle 日程与有效核对记录 |
+| 学习 | 本地资料、订阅与自动下载、学情与错题复习、交给 Vibe Study / DSH 生成讲义并导出 PDF、Review PDF 生成与学习 | 订阅资料、复制学习或讲义提示词、错题复习，以及把已有讲义正文在本机导出为 PDF |
+| 邮件与 Outlook | Windows 本机 Outlook 只读摘要，可由每日定时或刷新增量生成；macOS 不提供邮件入口 | 移植版同样包含邮件等功能与设置；具体以 [Codex 说明](./codex-embedded/README.md) 为准 |
+| 详细说明 | 本页下文与 [完整功能介绍](./INTRODUCTION.md) | [codex-embedded/README.md](./codex-embedded/README.md) |
+
+> **版本差异提示**：v1.4.1 的十二项界面打磨（如邮件增量刷新、总览二级目录、手动读取 WeBWorK）是 DSH 版更新，不代表 Codex v1.3.1 已同步。Codex 的自动 WeBWorK 读取、加密本地保存方式等以它自己的说明为准。
+
+### Codex 版如何安装
+
+需要支持插件的 Codex 桌面版、PATH 中的 Node 24，以及默认 Edge 或 Chrome；Moodle 登录、Student 门户与 WeBWorK 还依赖本机 Codex 运行时提供的 `playwright-core`。macOS 的 Safari 不用于这条自动化流程。
+
+1. 在本仓库的 `codex-embedded/` 目录打开终端，保留其中的隐藏目录 `.agents`、`.codex-plugin` 与 `.mcp.json`。
+2. 安装本地插件市场并启用插件：
+
+```powershell
+codex plugin marketplace add .
+codex plugin add gtiit-studio@gtiit-embedded-local
+```
+
+3. 新开 Codex 对话，输入「启动 GTIIT 插件」。首次使用先在面板点击 **连接 GTIIT Moodle**，按学校流程在专用浏览器窗口登录并完成 MFA；需要门户数据时点击 **连接 Student**。升级后请新开对话，仍加载旧版时再重启 Codex。
+
+Codex 版是一个完整独立的插件目录，包含 Moodle 登录与课程、Student 门户总览与出勤、WeBWorK/日程、学情、订阅与下载库、学习与错题、本地 PDF、邮件和设置。完整功能、隐私实现、登录排错、开发与打包命令见 [Codex 版完整说明](./codex-embedded/README.md)。
 
 ## 为什么用它
 
@@ -20,7 +51,7 @@
 | 下载了却没时间整理 | **学习**从已下载的本地文件开始，支持交给 Vibe Study 学习、让 DSH 生成课程讲义并导出 PDF、按章节和错题证据复习。预览已下载文件会直接打开本地副本，不会重复下载。 |
 | 邮件太多、读起来慢 | Windows 上可让 **邮件**在每日设定时间或手动生成本机 Outlook 摘要；摘要和分类由当前 DSH 模型完成，英文邮件输出简体中文摘要、要点、待办和时间线索，并逐条核对原文证据。 |
 
-## 安装
+## 安装 DSH 版
 
 ### 准备
 
@@ -115,7 +146,7 @@ node install.mjs --dry-run
 | --- | --- | --- | --- |
 | Windows · DSH | 支持 | 支持 | 支持 |
 | macOS · DSH | 支持 | 支持 | 不提供入口 |
-| Codex | 旧版兼容实现见 [Codex 说明](./codex-embedded/README.md)，不随 1.4.1 改版 | 见 Codex 说明 | 见 Codex 说明 |
+| Codex v1.3.1（独立版本） | 使用 `codex-embedded/` 安装，不随 DSH 1.4.1 改版；能力见 [Codex 说明](./codex-embedded/README.md) | 支持（专用窗口登录，本机加密保存） | 见 Codex 说明 |
 
 DSH 的安装器已在仓库根目录提供 `install.mjs`，Windows 用户也可用 `Install-DSH.cmd`。安装器不会读取或上传你的 `gtiit-settings.json`、下载文件或浏览器会话。仓库源码分布与自动生成的下载徽章由 Release 流程维护。
 

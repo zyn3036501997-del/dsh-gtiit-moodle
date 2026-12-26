@@ -4,6 +4,8 @@
 
 **GTIIT Moodle · v1.4.1 正式版 · Windows 完整功能 + macOS 兼容**
 
+> **同仓库另有独立的 Codex 版：GTIIT for Codex v1.3.1（Windows / macOS Apple Silicon、ARM）。** 它使用 Codex 本地插件市场，不是 DSH 版的旧别名；版本和部分登录、WeBWorK、加密存储行为独立维护。两版总览、安装与差异对照见 [README](./README.md)，Codex 的完整说明、隐私边界和安装命令见 [Codex 版 README](./codex-embedded/README.md)。
+
 > 成绩与出勤、课程资料、作业截止、错题反馈、Outlook 邮件、AI 学习助教——它们不再散落在五六个网站和窗口里。安装 GTIIT Moodle，在 DeepSeek Harness 左侧打开 **GTIIT**，用一个界面看清学业，用一次点击进入学习。
 
 > **平台说明：** Windows 提供全部功能。macOS 支持门户总览、Moodle 课程与文件、订阅下载、DDL、学情分析、错题复习和 Vibe Study / DSH 学习交接；Outlook 邮件摘要依赖 Windows UI Automation / COM，macOS 会自动隐藏邮件入口及定时任务，详见 [README](./README.md)。
