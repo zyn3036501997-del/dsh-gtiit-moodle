@@ -211,3 +211,14 @@ test('DSH digest cache is keyed by exact selected model and keeps only validated
   assert.match(failed.warnings[0], /DSH_FALLBACK/)
   assert.equal(Object.keys(failed.cache).length, 0)
 })
+
+test('v1.4.1 DSH schema accepts validated category/priority and rejects unknown labels', () => {
+  const prompt = buildDshMailAnalysisMessages({ subject: 'Seminar', body: BODY })[0].content[0].text
+  assert.match(prompt, /category/)
+  assert.match(prompt, /priority/)
+  const result = verifyAiAnalysis({ ...verifiedPayload(), category: 'event', priority: 'normal' }, { subject: 'Assignment', body: BODY, provider: 'dsh', model: 'deepseek-flash' })
+  assert.equal(result.category, 'event')
+  assert.equal(result.priority, 'normal')
+  assert.throws(() => verifyAiAnalysis({ ...verifiedPayload(), category: 'spam' }, { subject: 'Assignment', body: BODY }), { code: 'ANALYSIS_SCHEMA' })
+  assert.throws(() => verifyAiAnalysis({ ...verifiedPayload(), priority: 'critical' }, { subject: 'Assignment', body: BODY }), { code: 'ANALYSIS_SCHEMA' })
+})

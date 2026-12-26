@@ -721,18 +721,22 @@ test('native lecture and selected-material requests stay direct and scoped', () 
   assert.doesNotMatch(study, /download-secret/)
 })
 
-test('urgent DDL block exposes the same per-item ignore and expand controls as other deadlines', () => {
+test('v1.4.1 urgent DDL is never folded, keeps its warning frame, and WeBWorK has no marker', () => {
   const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
-  const start = source.indexOf('const urgentExpanded =')
+  const start = source.indexOf('const urgentBlock = showActive')
   const end = source.indexOf('const totalShown', start)
   assert.ok(start > 0 && end > start)
   const block = source.slice(start, end)
-  assert.match(block, /visibleUrgent\.map/)
+  assert.match(block, /urgent\.map/)
   assert.match(block, /onClick: \(\) => ignoreEvent\(event\)/)
   assert.match(block, /aria-label.*忽略紧急 DDL/)
-  assert.match(block, /urgentExpanded \? urgent : urgent\.slice\(0, 3\)/)
-  assert.match(block, /展开其余/)
-  assert.match(block, /收起紧急 DDL/)
+  assert.ok(!block.includes('urgent.slice'))
+  assert.ok(!block.includes('展开其余'))
+  assert.ok(!block.includes('收起紧急 DDL'))
+  assert.ok(!source.includes('<mark'))
+  assert.ok(!source.includes('#ffef62'))
+  assert.ok(source.includes("'.dsh-gtiit-sched-urgent{"))
+  assert.ok(source.includes('border:1px solid var(--dsw-alias-state-warn-primary)'))
 })
 
 test('settings expose semester scope and language choices without legacy download preferences', () => {
@@ -775,7 +779,7 @@ test('overview is the first ready tab and shows only portal, attendance and DDL 
   assert.doesNotMatch(connectButton, /disabled: portalBusy/)
   assert.match(source, /function InlineBrowserPane\(\{ url, title, close \}\)/)
   assert.match(source, /const rightBrowser = inlineBrowser/)
-  assert.match(source, /openInlineBrowser\('https:\/\/moodle\.gtiit\.edu\.cn\/moodle\/login\/index\.php', 'Moodle 登录'\)/)
+  assert.match(source, /openSystemBrowser\('https:\/\/moodle\.gtiit\.edu\.cn\/moodle\/login\/index\.php'\)/)
   assert.match(render, /showingStale && fetchedFullLabel.*上次同步/)
   assert.ok(render.includes("'门户目前未连接。点击右上角「连接门户」在 GTIIT 面板右侧重新登录，再读取最新门户数据。'") || render.includes("'门户目前未连接。点击右上角「连接门户」在 GTIIT 面板右侧重新登录"))
   assert.doesNotMatch(render, /href: 'https:\/\/students\.gtiit\.edu\.cn\/'|window\.open\(/)
@@ -896,17 +900,23 @@ test('v0.9.4 removes the redundant mistake heading and presents evidence directl
   }
 })
 
-test('v0.9.4 mail page exposes manual 24-hour and explicit historical ranges, with scheduling in Settings', () => {
+test('v1.4.1 mail page has collapsed history and a missed-mail refresh beside clear, no old intro/buttons', () => {
   const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
   const start = source.indexOf('const renderMail = () => {')
   const end = source.indexOf("const header = h('div'", start)
   assert.ok(start > 0 && end > start)
   const mail = source.slice(start, end)
-  assert.ok(mail.includes('立即读取并生成摘要'))
+  assert.ok(!mail.includes('立即读取并生成摘要'))
+  assert.ok(!mail.includes('生成邮件简报'))
+  assert.ok(!mail.includes('Outlook 邮件摘要'))
   assert.ok(mail.includes('生成历史摘要'))
   assert.ok(mail.includes('重置为过去48小时'))
   assert.ok(mail.includes("type: 'datetime-local'"))
   assert.ok(mail.includes('清空全部摘要'))
+  assert.ok(mail.includes('正在获取新邮件'))
+  assert.ok(mail.includes('按时间段生成历史摘要'))
+  assert.match(mail, /h\('details', \{ className: 'dsh-gtiit-details'[\s\S]*?h\('summary', null, '按时间段生成历史摘要'\)/)
+  assert.match(source, /mode: 'missed'/)
   assert.ok(mail.includes('删除中…'))
   assert.ok(!mail.includes('启用每天自动摘要'))
   const scheduleStart = source.indexOf('const renderMailScheduleSettings = () => {')
@@ -949,9 +959,50 @@ test('v0.9.4 puts subscription overview below attendance/DDL and exposes durable
   assert.match(dashboard, /className: 'dsh-gtiit-dash-grid-2' \}, attendanceCard, deadlineCard\),\s+subscriptionSummaryCard/)
 })
 
-test('v1.3.1 release metadata, durable subscription and macOS docs are complete', () => {
+test('v1.4.1 client interactions follow file9: overview levels, manual WebWork, local preview, links and dismissals', () => {
+  const source = readFileSync(new URL('../client.js', import.meta.url), 'utf8')
+  const helpersStart = source.indexOf('    function openSystemBrowser(url) {')
+  const helpersEnd = source.indexOf('    function SchoolIcon(props)', helpersStart)
+  assert.ok(helpersStart > 0 && helpersEnd > helpersStart)
+  const { openSystemBrowser, overviewSubscriptionDirectories } = new Function('cleanText', source.slice(helpersStart, helpersEnd) + '\nreturn { openSystemBrowser, overviewSubscriptionDirectories };')((value) => String(value ?? '').trim())
+  const groups = overviewSubscriptionDirectories([
+    { selected: true, courseId: 1, courseName: 'Calculus', sectionId: 10, sectionName: 'Class Notes', title: 'Midterm PDF Files' },
+    { selected: true, courseId: 1, courseName: 'Calculus', sectionId: 10, sectionName: 'Class Notes', title: 'Solution Set' },
+    { selected: true, courseId: 1, courseName: 'Calculus', sectionId: 20, sectionName: 'Homework', title: 'Homework 1' },
+    { selected: false, courseId: 1, courseName: 'Calculus', sectionId: 30, sectionName: 'Hidden', title: 'Not subscribed' },
+  ])
+  assert.equal(groups.length, 1)
+  assert.equal(groups[0].title, 'Calculus')
+  assert.deepEqual(groups[0].sections.map((item) => [item.title, item.count]), [['Class Notes', 2], ['Homework', 1]])
+  assert.ok(!JSON.stringify(groups).includes('Midterm PDF Files'))
+  const opened = []
+  const originalOpen = globalThis.open
+  globalThis.open = (...args) => { opened.push(args); return null }
+  try {
+    assert.equal(openSystemBrowser('https://moodle.gtiit.edu.cn/moodle/mod/quiz/view.php?id=1'), true)
+    assert.equal(openSystemBrowser('javascript:alert(1)'), false)
+    assert.equal(openSystemBrowser('https://user:pass@example.com/'), false)
+  } finally { globalThis.open = originalOpen }
+  assert.deepEqual(opened, [['https://moodle.gtiit.edu.cn/moodle/mod/quiz/view.php?id=1', '_blank', 'noopener,noreferrer']])
+  assert.equal((source.match(/openInlineBrowser\('/g) || []).length, 1, 'only the student-portal login may open the plugin internal browser directly')
+  assert.ok(source.includes("openInlineBrowser('https://students.gtiit.edu.cn/', '学生门户登录')"))
+  assert.match(source, /onClick: \(\) => openSystemBrowser\(resolved\)/)
+  assert.match(source, /onClick: readWebworkNow/)
+  assert.ok(source.includes('读取WeBWorK'))
+  assert.ok(!source.includes('if (tab !== \'schedule\' || phase !== \'ready\''))
+  assert.ok(!source.includes("if (phase === 'login' && !inlineBrowser)"))
+  assert.ok(!source.includes('<mark'))
+  assert.ok(source.includes("'.dsh-gtiit-btn-black{border-color:#111;color:#fff;background:#111}'"))
+  assert.ok(source.includes("'已保存到本地并用系统默认程序打开：' : '已直接打开已下载的本地文件，没有重新下载：'"))
+  for (const action of ['关闭通知', '关闭到期提醒', '关闭下载通知', '关闭新文件通知']) assert.ok(source.includes(action), 'missing dismiss action: ' + action)
+  assert.match(source, /className: 'dsh-gtiit-btn dsh-gtiit-btn-black',\s+type: 'button',\s+disabled: studyBusy !== '' \|\| selectedCount === 0,\s+onClick: startSubscriptionStudy/)
+  assert.match(source, /const reminderBanner = phase === 'ready' && urgentReminderCount > 0 && dismissedReminderCount !== urgentReminderCount/)
+  assert.match(source, /noticeCount > 0 && dismissedNewFiles !== noticeCount/)
+})
+
+test('v1.4.1 release metadata, durable subscription, macOS and rewritten documentation are complete', () => {
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
-  assert.equal(manifest.version, '1.3.1')
+  assert.equal(manifest.version, '1.4.1')
   assert.ok(manifest.files.includes('INTRODUCTION.md'))
   assert.ok(manifest.files.includes('install.mjs'))
   assert.match(manifest.description, /macOS-compatible/i)
@@ -959,7 +1010,7 @@ test('v1.3.1 release metadata, durable subscription and macOS docs are complete'
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
   const intro = readFileSync(new URL('../INTRODUCTION.md', import.meta.url), 'utf8')
   for (const doc of [readme, intro]) {
-    assert.match(doc, /v1\.2\.0/)
+    assert.match(doc, /v1\.4\.1/)
     for (const feature of ['离线快照', '出勤', '.ics', '订阅', '下载库', '错题复习', 'Review PDF', 'Vibe Study', 'Outlook', 'DSH']) {
       assert.ok(doc.includes(feature), 'rewritten introduction missing feature: ' + feature)
     }
@@ -975,4 +1026,8 @@ test('v1.3.1 release metadata, durable subscription and macOS docs are complete'
   assert.match(readme, /不会擅自按教授.*格式或文件类型筛选/)
   assert.match(readme, /macOS/)
   assert.match(intro, /macOS/)
+  assert.match(readme, /读取WeBWorK/)
+  assert.match(readme, /不会.*自动.*登录.*WeBWorK|不会自动登录/)
+  assert.match(readme, /系统默认浏览器/)
+  assert.match(readme, /category|分类/)
 })

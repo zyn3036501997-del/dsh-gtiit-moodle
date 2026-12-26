@@ -108,7 +108,7 @@ window.__ModuleLoader__.load({
       '.dsh-gtiit-details summary{cursor:pointer;font-size:11px;color:var(--dsw-alias-label-secondary);padding:4px 0}',
       '.dsh-gtiit-inline-input{flex:1 1 150px;min-width:0;height:28px;font-size:11.5px}',
       '.dsh-gtiit-tab-count{font-size:10px;margin-left:3px;opacity:.9}',
-      '.dsh-gtiit-jumplink{color:inherit;text-decoration:none}',
+      '.dsh-gtiit-jumplink{appearance:none;border:0;outline:0;box-shadow:none;background:transparent;margin:0;padding:0;font:inherit;color:inherit;text-decoration:none;text-align:left;cursor:pointer}',
       '.dsh-gtiit-jumplink:hover{color:var(--dsw-alias-brand-primary);text-decoration:underline;text-underline-offset:2px}',
       '.dsh-gtiit-file-link{appearance:none;border:0;background:transparent;margin:0;padding:0;font:inherit;color:var(--dsw-alias-label-primary);text-align:left;cursor:pointer;flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.dsh-gtiit-file-link:hover:not(:disabled){color:var(--dsw-alias-brand-primary);text-decoration:underline}',
@@ -274,8 +274,13 @@ window.__ModuleLoader__.load({
       '.dsh-gtiit-learning-empty p{margin:0;font-size:12px;line-height:1.65;color:var(--dsw-alias-label-secondary)}',
       '.dsh-gtiit-btn-quiet{background:var(--dsw-alias-bg-layer-2);border-color:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary);font-weight:500;box-shadow:none}',
       '.dsh-gtiit-btn-quiet:hover:not(:disabled){background:var(--dsw-alias-bg-layer-1);border-color:var(--dsw-alias-border-l2);color:var(--dsw-alias-label-primary)}',
-      '.dsh-gtiit-btn-black{border-color:#111;color:#111;background:transparent}',
-      '.dsh-gtiit-btn-black:hover:not(:disabled){border-color:#111;color:#111;background:var(--dsw-alias-bg-layer-2)}',
+      '.dsh-gtiit-btn-black{border-color:#111;color:#fff;background:#111}',
+      '.dsh-gtiit-btn-black:hover:not(:disabled){border-color:#000;color:#fff;background:#2b2b2b}',
+      '.dsh-gtiit-btn-black:disabled{color:#fff;background:#111;opacity:.55}',
+      '.dsh-gtiit-dismiss{appearance:none;border:0;outline:0;box-shadow:none;background:transparent;color:inherit;font:inherit;font-size:16px;line-height:1;padding:2px 5px;margin-left:auto;flex:none;cursor:pointer;opacity:.65}',
+      '.dsh-gtiit-dismiss:hover{opacity:1}',
+      '.dsh-gtiit-notice{display:flex;align-items:center;gap:10px}',
+      '.dsh-gtiit-dlbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap}',
       '.dsh-gtiit-attendance-card.is-ok .dsh-gtiit-attendance-big{color:var(--dsw-alias-state-success-primary)}',
       '.dsh-gtiit-attendance-card.is-warn .dsh-gtiit-attendance-big{color:var(--dsw-alias-state-warn-primary)}',
       '.dsh-gtiit-attendance-card.is-error .dsh-gtiit-attendance-big{color:var(--dsw-alias-state-error-primary)}',
@@ -1025,6 +1030,51 @@ window.__ModuleLoader__.load({
       return { start: chinaInputFromEpochMs(end - 48 * 3600 * 1000), end: chinaInputFromEpochMs(end) };
     }
 
+    // DSH's desktop shell routes renderer window.open(http/https) to the
+    // operating system's default browser (Electron setWindowOpenHandler).
+    // Keep this separate from openInlineBrowser, which is only for WeBWorK and
+    // the student-portal login that explicitly need the plugin's own browser.
+    function openSystemBrowser(url) {
+      const raw = String(url || '');
+      let resolved = '';
+      try {
+        const parsed = new URL(raw);
+        if (['http:', 'https:'].includes(parsed.protocol) && !parsed.username && !parsed.password) resolved = parsed.href;
+      } catch {}
+      if (!resolved) return false;
+      try {
+        globalThis.open(resolved, '_blank', 'noopener,noreferrer');
+        return true;
+      } catch {
+        return false;
+      }
+    }
+
+    // The overview is intentionally a directory summary, not a second copy of
+    // the subscription list. Stop at level two: course -> section. Individual
+    // material-group titles belong on the 订阅 page, and are counted here.
+    function overviewSubscriptionDirectories(units) {
+      const courses = [];
+      for (const unit of Array.isArray(units) ? units : []) {
+        if (!unit || unit.selected !== true) continue;
+        const courseKey = String(unit.courseId || '') + '\u0000' + String(unit.courseName || '');
+        const sectionKey = String(unit.sectionId || 0) + '\u0000' + String(unit.sectionName || '');
+        let course = courses.find((item) => item.key === courseKey);
+        if (!course) {
+          course = { key: courseKey, title: cleanText(unit.courseName) || '未命名课程', sections: [], count: 0 };
+          courses.push(course);
+        }
+        let section = course.sections.find((item) => item.key === sectionKey);
+        if (!section) {
+          section = { key: sectionKey, title: cleanText(unit.sectionName) || '未分类资料', count: 0 };
+          course.sections.push(section);
+        }
+        section.count += 1;
+        course.count += 1;
+      }
+      return courses;
+    }
+
     function SchoolIcon(props) {
       const size = (props && props.size) || 18;
       return h('svg', {
@@ -1365,11 +1415,7 @@ window.__ModuleLoader__.load({
     }
 
     function deadlineTitle(event, fallback) {
-      const title = cleanText(event.name || '') || fallback;
-      return (String(event.id).startsWith('ww:') || event.webwork === true || /webwork/i.test(title)) &&
-        REMINDER_KINDS.has(event.kind)
-        ? h('mark', { style: { background: '#ffef62', color: '#272100', padding: '1px 4px', borderRadius: 3, boxDecorationBreak: 'clone' } }, title)
-        : title;
+      return cleanText(event.name || '') || fallback;
     }
 
     function nextWebworkEntry(entries, attempted, refresh) {
@@ -1404,17 +1450,14 @@ window.__ModuleLoader__.load({
       const [draft, setDraft] = React.useState({ name: '', when: '', course: '' });
       const [ignoredIds, setIgnoredIds] = React.useState([]);
       const [ignoredEvents, setIgnoredEvents] = React.useState([]);
+      const [dismissedNewFiles, setDismissedNewFiles] = React.useState(0);
+      const [dismissedReminderCount, setDismissedReminderCount] = React.useState(0);
       const owner = Number(profile && profile.userid) || 0;
       const [wwRevision, setWwRevision] = React.useState(0);
       const openInlineBrowser = React.useCallback((url, title) => {
         if (!/^https:\/\//i.test(String(url || ''))) return;
         setInlineBrowser({ url: String(url), title: title || '内置浏览器' });
       }, []);
-      React.useEffect(() => {
-        if (phase === 'login' && !inlineBrowser) {
-          openInlineBrowser('https://moodle.gtiit.edu.cn/moodle/login/index.php', 'Moodle 登录');
-        }
-      }, [phase, inlineBrowser, openInlineBrowser]);
       React.useEffect(() => {
         if (phase === 'login') resetWebwork(0);
         else if (owner && ww.owner !== owner) resetWebwork(owner);
@@ -1429,23 +1472,30 @@ window.__ModuleLoader__.load({
       }, [moodleEvents, owner, wwRevision, ignoredEvents, ignoredIds]);
       const [showIgnored, setShowIgnored] = React.useState(false);
       const wwAttempts = React.useRef(new Set());
-      React.useEffect(() => {
-        if (tab !== 'schedule' || phase !== 'ready' || !owner || owner !== ww.owner) {
-          wwAttempts.current.clear();
-          if (ww.task) cancelWebwork();
+      const readWebworkNow = () => {
+        if (phase !== 'ready' || !owner || owner !== ww.owner) return;
+        if (!globalThis.dshDesktop?.browser) {
+          setNotice('当前环境没有可用的 DSH 内置浏览器，无法读取 WeBWorK。');
           return;
         }
-        if (moodleEvents.status !== 'ready') {
-          wwAttempts.current.clear();
+        if (ww.task) {
+          setNotice(ww.task.message || '正在读取 WeBWorK，请稍候。');
           return;
         }
-        if (!globalThis.dshDesktop?.browser || ww.task) return;
-        const next = nextWebworkEntry(moodleEvents.webworkEntries || [], wwAttempts.current, moodleEvents.forceWebwork);
-        if (next) {
-          wwAttempts.current.add(next.url);
-          openWebwork(next, owner);
+        const entries = Array.isArray(moodleEvents.webworkEntries) ? moodleEvents.webworkEntries : [];
+        if (entries.length === 0) {
+          setNotice('当前没有可读取的 WeBWorK 作业入口，请先刷新或确认已登录。');
+          return;
         }
-      }, [phase, tab, owner, moodleEvents, wwRevision]);
+        let next = nextWebworkEntry(entries, wwAttempts.current, true);
+        if (!next) {
+          wwAttempts.current.clear();
+          next = entries[0];
+        }
+        wwAttempts.current.add(next.url);
+        setNotice('正在手动读取 WeBWorK 截止时间，请在右侧完成学校要求的登录。');
+        openWebwork(next, owner);
+      };
       const [scheduleCourse, setScheduleCourse] = React.useState('all');
       const [scheduleStatus, setScheduleStatus] = React.useState('upcoming');
       const [scheduleExpanded, setScheduleExpanded] = React.useState({});
@@ -2098,8 +2148,9 @@ window.__ModuleLoader__.load({
           const result = await callApi('/preview', { courseId: Number(courseId), url: file.url });
           if (result && result.downloadedNow) await Promise.all([loadLibrary(), loadLearningView()]);
           setNotice(result && result.openedAs === 'folder'
-            ? '已保存到本地。这个文件类型无法由系统直接打开，已打开所在文件夹。'
-            : '已保存到本地并用系统默认程序打开：' + ((result && result.name) || file.name || '文件'));
+            ? (result.downloadedNow ? '已保存到本地，并打开所在文件夹。' : '已直接打开本地文件所在文件夹，没有重新下载。')
+            : ((result && result.downloadedNow ? '已保存到本地并用系统默认程序打开：' : '已直接打开已下载的本地文件，没有重新下载：')
+              + ((result && result.name) || file.name || '文件')));
         } catch (failure) {
           if (failure && failure.status === 401) {
             setPhase('login');
@@ -2121,8 +2172,8 @@ window.__ModuleLoader__.load({
           key: key,
           type: 'button',
           className: classes,
-          onClick: () => openInlineBrowser(resolved, 'Moodle 页面'),
-          title: '在右侧内置浏览器打开 Moodle 页面',
+          onClick: () => openSystemBrowser(resolved),
+          title: '用系统默认浏览器打开原网页',
         }, label);
       };
 
@@ -2423,17 +2474,19 @@ window.__ModuleLoader__.load({
         setMailBusy('run');
         setMail((previous) => ({ ...previous, status: 'loading', error: '' }));
         try {
-          const result = await callApi('/mail/run', { sessionId: getDshSessionId ? getDshSessionId() : '' });
+          const result = await callApi('/mail/run', { sessionId: getDshSessionId ? getDshSessionId() : '', mode: 'missed' });
           const data = result && result.mail ? result.mail : await callApi('/mail');
           setMail({ status: 'ready', data, error: '' });
           const digest = result && result.digest ? result.digest : (data.digests && data.digests[0]);
           const messages = digest && Array.isArray(digest.messages) ? digest.messages : [];
           const translated = messages.filter((entry) => entry.summary && entry.analysis && entry.analysis.source === 'dsh').length;
           const fallback = messages.filter((entry) => entry.summary && entry.analysis && entry.analysis.source === 'local' && entry.analysis.fallback).length;
-          setNotice('已生成本机 Outlook 邮件摘要，共 ' + (digest && digest.included !== undefined ? digest.included : 0) + ' 封；'
+          const missedStart = digest && digest.rangeStartAt ? formatFullDateTime(Math.floor(Date.parse(digest.rangeStartAt) / 1000)) : '';
+          const missedEnd = digest && digest.rangeEndAt ? formatFullDateTime(Math.floor(Date.parse(digest.rangeEndAt) / 1000)) : '';
+          setNotice('已生成新邮件摘要，共 ' + (digest && digest.included !== undefined ? digest.included : 0) + ' 封'
+            + (missedStart ? '（' + missedStart + ' 至 ' + missedEnd + '）' : '') + '；'
             + (result && result.engine ? '使用 DSH 模型 ' + result.engine.provider + ' / ' + result.engine.model + '，' : '')
-            + translated + ' 封完成中文内容总结和要点提取' + (fallback > 0 ? '，' + fallback + ' 封因模型未完成而回退本地规则（详见本轮提示）' : '')
-            + '。本地只保存短摘要和分析字段，原始正文 / HTML 字段不会写入设置文件。');
+            + translated + ' 封完成中文内容总结和要点提取' + (fallback > 0 ? '，' + fallback + ' 封已回退本地规则（详见本轮提示）' : '') + '。');
         } catch (failure) {
           setMail((previous) => ({ ...previous, status: 'failed', error: (failure && failure.message) || '读取本机 Outlook 失败' }));
           try {
@@ -3200,8 +3253,6 @@ window.__ModuleLoader__.load({
           h('span', null, label),
           h('select', { className: 'dsh-gtiit-input', value: value, onChange: (event) => onChange(event.target.value) }, options.map((option) => h('option', { key: option.value, value: option.value }, option.label))),
         );
-        const urgentExpanded = Boolean(scheduleExpanded.urgent);
-        const visibleUrgent = urgentExpanded ? urgent : urgent.slice(0, 3);
         const urgentBlock = showActive && urgent.length > 0
           ? h('div', { className: 'dsh-gtiit-sched-urgent' },
               h('div', { className: 'dsh-gtiit-sched-urgent-head' },
@@ -3212,7 +3263,7 @@ window.__ModuleLoader__.load({
                 h('button', { className: 'dsh-gtiit-btn dsh-gtiit-sched-sweep', type: 'button', onClick: () => setNotice('“一键扫荡”功能开发中，暂未开放。') }, '一键扫荡'),
               ),
               h('div', { className: 'dsh-gtiit-sched-urgent-list' },
-                visibleUrgent.map((event) => h('div', { className: 'dsh-gtiit-sched-urgent-item', key: 'urgent-' + event.id },
+                urgent.map((event) => h('div', { className: 'dsh-gtiit-sched-urgent-item', key: 'urgent-' + event.id },
                   h('span', { className: 'dsh-gtiit-sched-urgent-count' }, relative(event.timesort)),
                   jumpLink(event.url, deadlineTitle(event, '未命名 DDL'), null, 'urgent-title'),
                   h('span', { className: 'dsh-gtiit-sched-urgent-date' }, shortDate(event.timesort) + ' ' + formatTime(event.timesort)),
@@ -3224,13 +3275,6 @@ window.__ModuleLoader__.load({
                     onClick: () => ignoreEvent(event),
                   }, '忽略'),
                 )),
-                urgent.length > 3
-                  ? h('button', {
-                      className: 'dsh-gtiit-sched-more',
-                      type: 'button',
-                      onClick: () => setScheduleExpanded(Object.assign({}, scheduleExpanded, { urgent: !urgentExpanded })),
-                    }, urgentExpanded ? '收起紧急 DDL' : '展开其余 ' + (urgent.length - 3) + ' 项紧急 DDL')
-                  : null,
               ),
             )
           : null;
@@ -3243,6 +3287,7 @@ window.__ModuleLoader__.load({
             ),
             h('div', { className: 'dsh-gtiit-sched-actions' },
               events.fetchedAt ? h('span', { className: 'dsh-gtiit-sub' }, '更新于 ' + formatClock(events.fetchedAt)) : null,
+              h('button', { className: 'dsh-gtiit-btn', type: 'button', onClick: readWebworkNow, disabled: events.status !== 'ready' || Boolean(ww.task) || (moodleEvents.webworkEntries || []).length === 0, title: '仅在你点击后读取 WeBWorK；打开日程不会自动登录' }, ww.task ? '正在读取 WeBWorK…' : '读取WeBWorK'),
               h('button', { className: 'dsh-gtiit-btn', type: 'button', onClick: () => loadEvents(true), disabled: events.status === 'loading' }, events.status === 'loading' ? '刷新中…' : '刷新'),
               h('button', { className: 'dsh-gtiit-btn', type: 'button', onClick: exportReminders, disabled: deadlinesUpcoming.length === 0 }, '导出 .ics'),
             ),
@@ -3642,6 +3687,7 @@ window.__ModuleLoader__.load({
           attendanceContent,
         );
         const overviewSelectedUnits = (subscriptions.data && Array.isArray(subscriptions.data.units) ? subscriptions.data.units : []).filter((unit) => unit && unit.selected === true);
+        const overviewDirectories = overviewSubscriptionDirectories(overviewSelectedUnits);
         const subscriptionSummaryCard = h('div', { className: 'dsh-gtiit-setting', style: { marginTop: '14px' } },
           h('div', { className: 'dsh-gtiit-row' },
             h('div', { className: 'dsh-gtiit-setting-label' }, '已订阅项目简览（' + overviewSelectedUnits.length + ' 项）'),
@@ -3650,11 +3696,11 @@ window.__ModuleLoader__.load({
           ),
           overviewSelectedUnits.length === 0
             ? h('div', { className: 'dsh-gtiit-hint', style: { marginTop: '8px' } }, '还没有订阅项目。可以到「订阅」勾选想自动下载和学习的资料组。')
-            : h('div', { className: 'dsh-gtiit-row', style: { gap: '8px 16px', marginTop: '8px', alignItems: 'flex-start' } },
-                overviewSelectedUnits.map((unit, index) => h('div', { key: 'overview-sub-' + String(unit.id || index), style: { flex: '1 1 240px', minWidth: 0, fontSize: '12px', lineHeight: 1.55 } },
-                  h('span', { className: 'dsh-gtiit-pill', style: { marginRight: '6px' } }, unit.kind === 'quiz-review' ? 'Review 文件' : unit.kind === 'assignment' ? '作业' : unit.kind === 'folder' ? '文件组' : '资料'),
-                  h('span', null, cleanText(unit.title) || '未命名资料'),
-                  cleanText(unit.courseName) ? h('div', { className: 'dsh-gtiit-muted' }, cleanText(unit.courseName)) : null,
+            : h('div', { style: { display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '8px' } },
+                overviewDirectories.map((course) => h('div', { key: 'overview-dir-' + course.key },
+                  h('div', { className: 'dsh-gtiit-setting-label', style: { textTransform: 'none', letterSpacing: 0, fontSize: '12px' } }, course.title),
+                  h('div', { className: 'dsh-gtiit-muted', style: { marginTop: '2px' } },
+                    course.sections.map((section) => section.title + '（' + section.count + ' 项）').join(' · ')),
                 )),
               ),
         );
@@ -3687,7 +3733,7 @@ window.__ModuleLoader__.load({
                     ? h('button', {
                         type: 'button',
                         className: 'dsh-gtiit-dash-row-name dsh-gtiit-dash-linkbtn',
-                        onClick: () => openInlineBrowser(event.url, 'Moodle 页面'),
+                        onClick: () => openSystemBrowser(event.url),
                       }, eventTitle)
                     : h('span', { className: 'dsh-gtiit-dash-row-name' }, eventTitle),
                   h('div', { className: 'dsh-gtiit-dash-row-meta' },
@@ -4415,9 +4461,10 @@ window.__ModuleLoader__.load({
             h('button', { className: 'dsh-gtiit-btn', type: 'button', onClick: refresh, disabled: studyBusy !== '' || syncBusy }, '刷新'),
             h('button', { className: 'dsh-gtiit-btn', type: 'button', onClick: () => syncNow(true), disabled: syncBusy || studyBusy !== '', title: '立即刷新并下载已订阅的新文件；此前误删的文件也会重新下载。' }, syncBusy ? '同步中…' : '立即同步'),
           ),
-          noticeCount > 0
+          noticeCount > 0 && dismissedNewFiles !== noticeCount
             ? h('div', { className: 'dsh-gtiit-dlbar', style: { margin: '0 0 12px' } },
                 h('span', { className: 'dsh-gtiit-dlbar-path' }, '有 ' + noticeCount + ' 个新文件加入了已订阅的资料，可在下面勾选后开始学习。'),
+                h('button', { className: 'dsh-gtiit-dismiss', type: 'button', title: '关闭通知', 'aria-label': '关闭新文件通知', onClick: () => setDismissedNewFiles(noticeCount) }, '×'),
               )
             : null,
           h('div', { className: 'dsh-gtiit-setting' },
@@ -4425,10 +4472,10 @@ window.__ModuleLoader__.load({
             h('div', { className: 'dsh-gtiit-muted', style: { marginTop: '4px' } },
               '已学习 ' + (summary.studiedDownloads || 0) + ' 个文件 · 待学习 ' + (summary.unstudiedDownloads || 0) + ' 个文件 · 待学习资料组 ' + (summary.pendingUnits || 0) + ' 个'),
             h('div', { className: 'dsh-gtiit-hint' },
-              '勾选本次想学的已下载文件，再点“用已勾选的资料开始学习”交给 Vibe Study（' + languageLabel(preferences.studyLanguage || 'english') + '）；或点“创建讲义”让 DSH 生成课程讲义（' + languageLabel(preferences.lectureLanguage || 'bilingual') + '）。讲义生成完后，在该回复下点「导出讲义 PDF」。旧版 DSH 可在本页下方粘贴正文导出。点击文件名会先把该文件保存到本地，再用系统默认程序打开；只会把勾选的本地文件路径交给所选学习引擎。语言可在“设置”中修改，两者默认依次为 English / 中英双语。'),
+              '勾选本次想学的已下载文件，再点“用已勾选的资料开始学习”交给 Vibe Study（' + languageLabel(preferences.studyLanguage || 'english') + '）；或点“创建讲义”让 DSH 生成课程讲义（' + languageLabel(preferences.lectureLanguage || 'bilingual') + '）。讲义生成完后，在该回复下点「导出讲义 PDF」。旧版 DSH 可在本页下方粘贴正文导出。点击文件名会直接打开本地已下载文件（仅未下载时才下载），并按系统默认程序打开；只会把勾选的本地文件路径交给所选学习引擎。语言可在“设置”中修改，两者默认依次为 English / 中英双语。'),
             h('div', { className: 'dsh-gtiit-row', style: { marginTop: '10px' } },
               h('button', {
-                className: 'dsh-gtiit-btn dsh-gtiit-btn-quiet',
+                className: 'dsh-gtiit-btn dsh-gtiit-btn-black',
                 type: 'button',
                 disabled: studyBusy !== '' || selectedCount === 0,
                 onClick: startSubscriptionStudy,
@@ -4743,23 +4790,12 @@ window.__ModuleLoader__.load({
             : null,
         );
         return h('div', null,
-          h('div', { className: 'dsh-gtiit-learning-head' },
-            h('div', { className: 'dsh-gtiit-learning-title' }, 'Outlook 邮件摘要'),
-            h('div', { className: 'dsh-gtiit-learning-sub' }, '只读取本机 Outlook 的邮件正文，不修改、发送或删除邮件。邮件正文只用于当次分析，本地只保留经过核对的简短摘要、要点和待办。'),
-          ),
-          notice ? h('div', { className: 'dsh-gtiit-hint', style: { marginTop: '10px' } }, notice) : null,
-          h('div', { className: 'dsh-gtiit-setting', style: { marginTop: '14px' } },
-            h('div', { className: 'dsh-gtiit-setting-label' }, '生成邮件简报'),
-            h('div', { className: 'dsh-gtiit-hint', style: { marginTop: '4px' } }, '“立即读取并生成摘要”只读取最近 24 小时内收到的邮件；要生成其他时间段，请在下方选择起止时间。每日自动摘要和邮件数量上限请在“设置”中调整。'),
-            h('div', { className: 'dsh-gtiit-row', style: { gap: '8px', marginTop: '10px', flexWrap: 'wrap' } },
-              h('button', { className: 'dsh-gtiit-btn dsh-gtiit-btn-sm', type: 'button', disabled: mailBusy !== '', onClick: runMailNow }, mailBusy === 'run' ? '正在读取最近24小时…' : '立即读取并生成摘要'),
-              h('button', { className: 'dsh-gtiit-btn dsh-gtiit-btn-sm', type: 'button', disabled: mailBusy !== '', onClick: loadMail }, '刷新'),
-            ),
-            mail.error || stored.lastError ? h('div', { className: 'dsh-gtiit-error', style: { marginTop: '8px' } }, mail.error || stored.lastError) : null,
-          ),
-          h('div', { className: 'dsh-gtiit-setting', style: { marginTop: '14px' } },
-            h('div', { className: 'dsh-gtiit-setting-label' }, '按时间段生成历史摘要'),
-            h('div', { className: 'dsh-gtiit-hint', style: { marginTop: '4px' } }, '选择北京时间范围，可补生成指定时间段的简报。只读取该时间段内收到的邮件；最多 366 天，受设置中的最多邮件数限制。'),
+          mail.error || stored.lastError ? h('div', { className: 'dsh-gtiit-error', style: { marginTop: '8px', display: 'flex', gap: '8px', alignItems: 'center' } },
+            h('span', null, mail.error || stored.lastError),
+            h('button', { className: 'dsh-gtiit-dismiss', type: 'button', title: '关闭通知', 'aria-label': '关闭邮件错误通知', onClick: () => setMail((previous) => ({ ...previous, error: '' })) }, '×'),
+          ) : null,
+          h('details', { className: 'dsh-gtiit-details', style: { marginTop: '4px' } },
+            h('summary', null, '按时间段生成历史摘要'),
             h('div', { className: 'dsh-gtiit-range-fields' },
               h('label', { className: 'dsh-gtiit-field' },
                 h('span', null, '开始（北京时间）'),
@@ -4780,11 +4816,12 @@ window.__ModuleLoader__.load({
           h('div', { className: 'dsh-gtiit-row', style: { marginTop: '18px', alignItems: 'center' } },
             h('div', { className: 'dsh-gtiit-setting-label', style: { margin: 0 } }, '历史摘要 · ' + digests.length + ' 份'),
             h('div', { className: 'dsh-gtiit-spacer' }),
+            h('button', { className: 'dsh-gtiit-btn dsh-gtiit-btn-sm', type: 'button', disabled: mailBusy !== '', onClick: runMailNow, title: '读取上一份摘要最后一封邮件之后至现在的新邮件' }, mailBusy === 'run' ? '正在获取新邮件…' : '刷新'),
             digests.length > 0 ? h('button', { className: 'dsh-gtiit-btn dsh-gtiit-btn-sm', type: 'button', disabled: mailBusy !== '', onClick: clearMailDigests }, mailBusy === 'clear' ? '清空中…' : '清空全部摘要') : null,
           ),
           mail.status === 'loading' && !digests.length ? h('div', { className: 'dsh-gtiit-hint', style: { marginTop: '16px' } }, '正在读取邮件摘要…') : null,
           digests.length === 0 && mail.status !== 'loading'
-            ? h('div', { className: 'dsh-gtiit-empty', style: { marginTop: '16px' } }, '还没有邮件摘要。先打开新版 Outlook 的「邮件」页面，再点「立即读取并生成摘要」或在上面选择时间段。')
+            ? h('div', { className: 'dsh-gtiit-empty', style: { marginTop: '16px' } }, '还没有邮件摘要。先打开新版 Outlook 的「邮件」页面，再点「刷新」读取邮件。')
             : digests.map((digest, digestIndex) => h('div', { key: 'mail-digest-' + (digest.id || digest.generatedAt + '-' + digestIndex), className: 'dsh-gtiit-setting', style: { marginTop: '14px' } },
                 h('div', { className: 'dsh-gtiit-row', style: { flexWrap: 'wrap', gap: '8px', alignItems: 'center' } },
                   h('div', { className: 'dsh-gtiit-setting-label', style: { margin: 0 } }, (digestIndex === 0 ? '最新摘要' : '历史摘要') + ' · ' + formatFullDateTime(Math.floor(Date.parse(digest.generatedAt) / 1000))),
@@ -4860,12 +4897,12 @@ window.__ModuleLoader__.load({
               h('button', {
                 type: 'button',
                 className: 'dsh-gtiit-linkbtn',
-                onClick: () => openInlineBrowser('https://moodle.gtiit.edu.cn/moodle/login/index.php', 'Moodle 登录'),
+                onClick: () => openSystemBrowser('https://moodle.gtiit.edu.cn/moodle/login/index.php'),
               }, '在右侧内置浏览器登录'),
               h('button', {
                 type: 'button',
                 className: 'dsh-gtiit-linkbtn',
-                onClick: () => openInlineBrowser('https://moodle.gtiit.edu.cn/moodle/login/forgot_password.php', 'Moodle 找回密码'),
+                onClick: () => openSystemBrowser('https://moodle.gtiit.edu.cn/moodle/login/forgot_password.php'),
               }, '忘记密码'),
             ),
             h('div', { className: 'dsh-gtiit-hint' },
@@ -5096,12 +5133,18 @@ window.__ModuleLoader__.load({
       }
 
       const noticeBar = notice !== ''
-        ? h('div', { className: 'dsh-gtiit-notice' }, notice)
+        ? h('div', { className: 'dsh-gtiit-notice' },
+            h('span', null, notice),
+            h('button', { className: 'dsh-gtiit-dismiss', type: 'button', title: '关闭通知', 'aria-label': '关闭通知', onClick: () => setNotice('') }, '×'),
+          )
         : null;
-      const reminderBanner = phase === 'ready' && urgentReminderCount > 0 && tab !== 'schedule'
+      const reminderBanner = phase === 'ready' && urgentReminderCount > 0 && dismissedReminderCount !== urgentReminderCount && tab !== 'schedule'
         ? h('div', { className: 'dsh-gtiit-banner' },
             h('span', null, '有 ' + urgentReminderCount + ' 个作业 / 测验 / 考试即将在 ' + (Number(preferences.reminderLeadHours) || 72) + ' 小时内到期。'),
-            h('button', { className: 'dsh-gtiit-btn dsh-gtiit-btn-sm', type: 'button', onClick: () => setTab('schedule') }, '查看日程'),
+            h('div', { style: { display: 'flex', alignItems: 'center', gap: '6px' } },
+              h('button', { className: 'dsh-gtiit-btn dsh-gtiit-btn-sm', type: 'button', onClick: () => setTab('schedule') }, '查看日程'),
+              h('button', { className: 'dsh-gtiit-dismiss', type: 'button', title: '关闭通知', 'aria-label': '关闭到期提醒', onClick: () => setDismissedReminderCount(urgentReminderCount) }, '×'),
+            ),
           )
         : null;
       const syncActive = syncBusy || Boolean(sync && (sync.active === true || sync.status === 'syncing'));
@@ -5121,6 +5164,7 @@ window.__ModuleLoader__.load({
               type: 'button',
               onClick: () => reveal(lastDownload.items[0].path || '', 'folder'),
             }, '打开文件夹'),
+            h('button', { className: 'dsh-gtiit-dismiss', type: 'button', title: '关闭通知', 'aria-label': '关闭下载通知', onClick: () => setLastDownload(null) }, '×'),
           )
         : null;
 

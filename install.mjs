@@ -115,9 +115,13 @@ function main(argv = process.argv.slice(2), { env = process.env, root = releaseR
         continue
       }
       process.stdout.write('[INSTALL] ' + pkg.name + '\n')
-      const result = spawnSync(options.dsh, ['plugin', '--profile', options.profile, 'add', pkg.path], {
+      const useShell = process.platform === 'win32' && /\.cmd$/i.test(options.dsh)
+      // spawnSync with shell:true joins argv into a command line. Quote the
+      // executable itself: the default DSH path contains spaces on Windows.
+      const command = useShell ? '"' + options.dsh.replaceAll('"', '""') + '"' : options.dsh
+      const result = spawnSync(command, ['plugin', '--profile', options.profile, 'add', pkg.path], {
         stdio: 'inherit',
-        shell: process.platform === 'win32' && /\.cmd$/i.test(options.dsh),
+        shell: useShell,
         env,
       })
       if (result.error) throw result.error

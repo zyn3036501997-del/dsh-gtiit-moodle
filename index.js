@@ -48,6 +48,7 @@ import {
   DIGEST_CATCHUP_HOURS,
   DIGEST_WINDOW_HOURS,
   mailScheduleState,
+  missedMailRange,
   normalizeMailDigestSettings,
   shouldRunDigest,
 } from './lib/mail-digest.js'
@@ -3134,6 +3135,9 @@ export function createService({
         }
         if (rangeEndMs - rangeStartMs > 366 * 24 * 3600 * 1000) throw new HttpError(400, '历史简报时间范围不能超过 366 天。')
         range = { rangeStartMs, rangeEndMs }
+      } else if (body && body.mode === 'missed') {
+        range = missedMailRange(state.mail.digests, Date.now())
+        if (!range) throw new HttpError(409, '上一次摘要之后暂时没有可检查的新邮件，请稍后再试。')
       }
       return jsonResponse(res, 200, await runMailDigest({ automatic: false, sessionId, range }))
     }

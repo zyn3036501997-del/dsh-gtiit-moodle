@@ -10,6 +10,7 @@ import {
   buildMailDigest,
   classifyMail,
   mailScheduleState,
+  missedMailRange,
   nextScheduledRun,
   normalizeMailDigestSettings,
   shouldRunDigest,
@@ -657,4 +658,49 @@ test('buildMailDigest accepts an explicit historical range with inclusive start 
   assert.equal(digest.rangeEndAt, new Date(end).toISOString())
   assert.deepEqual(digest.messages.map((item) => item.id).sort(), ['at-start', 'middle'])
   assert.throws(() => buildMailDigest([], { rangeStartMs: start, rangeEndMs: start }), /non-empty historical period/)
+})
+
+test('v1.4.1 classification uses message intent: event body mentioning exams stays event', () => {
+  assert.deepEqual(classify({
+    sender: 'Academic Event <events@gtiit.edu.cn>',
+    subject: 'December 24 - Photonic Topology seminar',
+    preview: 'Join us in the auditorium for an academic seminar.',
+    body: 'The programme includes a discussion about the final exam schedule and exam preparation.',
+  }), { category: 'event', priority: 'normal' })
+  assert.deepEqual(classify({
+    sender: 'Academic Event <events@gtiit.edu.cn>',
+    subject: 'Final reminder: report submission deadline today',
+    preview: 'Submit before 23:59.',
+  }), { category: 'deadline', priority: 'high' })
+  assert.deepEqual(classify({
+    sender: 'Students Office',
+    subject: 'Please confirm your attendance',
+    preview: 'Reply to this message.',
+    body: 'The lecture hall is easy to find.',
+  }), { category: 'action', priority: 'normal' })
+})
+
+test('v1.4.1 verified model category/priority override deterministic labels in counts and ordering', () => {
+  const now = Date.parse('2026-12-20T08:00:00Z')
+  const message = { id: 'seminar', sender: 'Academic Event', subject: 'Seminar: exam preparation skills', preview: 'Join us', body: 'A seminar about exam preparation skills.', receivedAt: new Date(now - 1000).toISOString() }
+  const analysis = { summary: '讲座介绍考试准备技巧。', keyPoints: [], actionItems: [], deadlines: [], needsReply: false, category: 'event', priority: 'normal', source: 'dsh', model: 'deepseek-flash', verified: true }
+  const digest = buildMailDigest([message], { nowMs: now, analyses: { seminar: analysis } })
+  assert.equal(digest.messages[0].category, 'event')
+  assert.equal(digest.messages[0].priority, 'normal')
+  assert.equal(digest.counts.event, 1)
+  assert.equal(digest.priorities.normal, 1)
+})
+
+test('v1.4.1 missedMailRange starts after newest included email and never repeats it', () => {
+  const now = Date.parse('2026-12-20T12:00:00Z')
+  const older = now - 5 * HOUR
+  const newest = now - 2 * HOUR
+  const digest = { generatedAt: new Date(now - 60 * HOUR).toISOString(), messages: [{ receivedAt: new Date(newest).toISOString() }, { receivedAt: new Date(older).toISOString() }, { receivedAt: null }] }
+  assert.deepEqual(missedMailRange([digest], now), { rangeStartMs: newest + 1, rangeEndMs: now, fallback: false })
+  const first = missedMailRange([], now)
+  assert.equal(first.fallback, true)
+  assert.equal(first.rangeEndMs - first.rangeStartMs, DIGEST_WINDOW_HOURS * HOUR)
+  const empty = { generatedAt: new Date(now - HOUR).toISOString(), messages: [] }
+  assert.deepEqual(missedMailRange([empty], now), { rangeStartMs: now - HOUR, rangeEndMs: now, fallback: false })
+  assert.equal(missedMailRange([{ generatedAt: new Date(now).toISOString(), messages: [] }], now), null)
 })

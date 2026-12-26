@@ -541,6 +541,8 @@ test('split browser mounts and releases the DSH guest without switching conversa
   disposed()
   assert.equal(released.length, 3)
   const event = {id:'ww:1',kind:'assignment',name:'Ch8 W2026'}
-  assert.equal(api.deadlineTitle(event).props.style.background, '#ffef62')
+  assert.equal(api.deadlineTitle(event), 'Ch8 W2026')
   assert.equal(api.deadlineTitle({...event,id:2}), 'Ch8 W2026')
+  assert.doesNotMatch(browserSource, /<mark|#ffef62/)
+  assert.doesNotMatch(browserSource, /nextWebworkEntry\(moodleEvents\.webworkEntries/)
 })
