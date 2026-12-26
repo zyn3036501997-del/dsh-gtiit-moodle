@@ -1000,7 +1000,7 @@ test('v1.4.1 client interactions follow file9: overview levels, manual WebWork, 
   assert.match(source, /noticeCount > 0 && dismissedNewFiles !== noticeCount/)
 })
 
-test('v1.4.1 release metadata, durable subscription, macOS and rewritten documentation are complete', () => {
+test('v1.4.1 metadata, product documentation and durable subscription behavior are complete', () => {
   const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'))
   assert.equal(manifest.version, '1.4.1')
   assert.ok(manifest.files.includes('INTRODUCTION.md'))
@@ -1010,14 +1010,18 @@ test('v1.4.1 release metadata, durable subscription, macOS and rewritten documen
   const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8')
   const intro = readFileSync(new URL('../INTRODUCTION.md', import.meta.url), 'utf8')
   for (const doc of [readme, intro]) {
-    assert.match(doc, /v1\.4\.1/)
     for (const feature of ['离线快照', '出勤', '.ics', '订阅', '下载库', '错题复习', 'Review PDF', 'Vibe Study', 'Outlook', 'DSH']) {
       assert.ok(doc.includes(feature), 'rewritten introduction missing feature: ' + feature)
     }
+    assert.match(doc, /Codex/)
     assert.ok(doc.includes('自动订阅本节新增资料组'))
     assert.match(doc, /关闭规则.*不会取消|不会取消现有订阅/)
     assert.match(doc, /单独取消/)
-    assert.match(doc, /旧版.*整节.*迁移|旧选择会迁移/)
+    // Product introductions describe present capabilities. Version history,
+    // migrations and fix logs belong to the corresponding GitHub Release.
+    assert.doesNotMatch(doc, /^#{1,4} .*v\d+\.\d+\.\d+/m)
+    assert.doesNotMatch(doc, /^#{1,4} .*(更新日志|这一版的变化|的改进)/m)
+    assert.doesNotMatch(doc, /旧版.*迁移|旧选择会迁移|v\d+\.\d+\.\d+\s*起|正式定版前|基线沿用/)
   }
   assert.match(intro, /每个学习入口都会新建一条 DSH 对话/)
   assert.match(intro, /字段校验与原文证据核对/)
